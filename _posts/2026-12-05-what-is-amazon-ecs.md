@@ -40,19 +40,36 @@ Por exemplo: temos uma API de produtos empacotada em uma imagem. Registramos uma
 
 Se uma delas parar, o ECS tenta iniciar outra para recuperar a quantidade desejada. Quando publicamos uma nova versão, o service também participa da coordenação da substituição das execuções.
 
-Isso não significa que qualquer problema será resolvido automaticamente: uma imagem com erro, uma task mal configurada, e outros problemas pode fazer com que o erro fique em loop e sua aplicação não suba. O ECS coordena a execução; a aplicação precisa funcionar corretamente. A [documentação de services](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/ecs_services.html) explica esse comportamento.
+Isso não significa que qualquer problema será resolvido automaticamente,por exemplo uma imagem com erro, uma task mal configurada, e outros problemas pode fazer com que o erro fique em loop e sua aplicação não suba. O ECS coordena a execução, a aplicação precisa funcionar corretamente. A [documentação de services](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/ecs_services.html) explica esse comportamento.
 
 Ao longo da serie sobre ECS, cada componente terá seu próprio artigo. Por enquanto, basta entender como essas peças se relacionam.
 
 ## Onde os containers executam?
 
-O ECS coordena a aplicação, mas os containers precisam de capacidade computacional. As principais opções que veremos na série são:
+Até aqui falamos que o ECS organiza as tasks. Mas ainda falta responder uma pergunta: onde essas tasks vão rodar?
 
-- **AWS Fargate:** permite executar tasks sem administrar uma quantidade de instâncias EC2.
-- **Amazon EC2:** a equipe fornece e administra as instâncias que recebem os containers.
-- **ECS Managed Instances:** a AWS gerencia a infraestrutura EC2 conforme os requisitos configurados.
+Imagine que o ECS seja o gerente de um condomínio. Ele sabe quais apartamentos precisam estar ocupados e organiza onde cada morador deve ficar. Porém, alguém ainda precisa fornecer o prédio, a energia e os recursos necessários para que tudo funcione.
 
-Portanto, ECS e Fargate não são a mesma coisa. Fargate é uma das opções de capacidade utilizadas com o ECS. A escolha muda a responsabilidade sobre a infraestrutura, como apresenta a [documentação oficial de capacidade](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/capacity-launch-type-comparison.html).
+No ECS, essa estrutura é chamada de capacidade computacional. Podemos fornecê-la de algumas formas.
+
+- **AWS Fargate:** a AWS fornece a infraestrutura necessária para executar as tasks. Nós definimos os containers, CPU e memória, mas não precisamos administrar servidores.
+
+- **Amazon EC2:** nós fornecemos e administramos as instâncias que vão executar os containers. Essas máquinas EC2, vão ter instalado e configurado o ECS container agent nelas. Depois disso, essas máquinas são registradas no cluster como container instances e podem receber tasks.
+
+  Nesse cenário, continuamos responsáveis pelas instâncias, precisamos escolher os tipos de máquina, aplicar atualizações, acompanhar o consumo e garantir que exista capacidade suficiente para executar as tasks.
+
+- **ECS Managed Instances:** a AWS fornece e administra a infraestrutura baseada em EC2 conforme os requisitos definidos. Assim, podemos escolher características da capacidade sem precisar cuidar diretamente do ciclo de vida das instâncias.
+
+Também existe um caso diferente. Imagine que os servidores ou as VMs não estejam na AWS, mas em um datacenter próprio ou em outro provedor de nuvem. Nesse caso, podemos usar o **ECS Anywhere**.
+
+Com o ECS Anywhere, registramos essas máquinas externas no cluster usando o AWS Systems Manager, o ECS container agent. Depois do registro, o ECS pode executar tasks nesses servidores. A AWS chama essas máquinas de **external instances**.
+
+Portanto:
+
+- **Fargate:** a AWS fornece a capacidade e nós cuidamos das tasks.
+- **EC2:** nós fornecemos e administramos as instâncias dentro da AWS.
+- **ECS Anywhere:** usamos servidores ou VMs externas registradas no cluster.
+- **ECS Managed Instances:** a AWS administra a infraestrutura baseada em EC2 para nós.
 
 ## Por que usar?
 
@@ -62,7 +79,7 @@ O ECS reduz esse trabalho ao permitir declarar como a aplicação deve executar 
 
 Além disso, o ECS pode ser integrado a outros serviços da AWS:
 
-- **Distribuição de imagens:** o Amazon ECR armazena as imagens que serão usadas pelas tasks.
+- **Distribuição de imagens:** o Amazon ECR armazena as imagens que serão usadas pelas tasks. (já temos um artigo sobre o ECR, vale a pena ler)[https://blog.rafael.bhz.br/posts/what-is-aws-ecr/].
 - **Observabilidade:** o CloudWatch pode receber logs, métricas e eventos da aplicação e da infraestrutura.
 - **Recebimento de tráfego:** um Elastic Load Balancing pode receber requisições e encaminhá-las para as tasks saudáveis.
 - **Atualizações:** o service coordena a substituição das tasks durante a publicação de uma nova versão.
@@ -79,7 +96,7 @@ Uma API, um sistema web ou um worker que fica consumindo mensagens de uma fila n
 
 Agora imagine um relatório mensal. Ele recebe os dados, faz o processamento, gera o arquivo e termina. Não faz sentido manter uma task executando o mês inteiro apenas esperando o próximo relatório. Nesse caso, podemos usar uma task avulsa, que é iniciada apenas quando precisamos processar o relatório(também temos um carinha chamado AWS Batch, mas depois falamos dele para não confundir).
 
-A escolha depende do tipo de workload, da necessidade de escalabilidade e do nível de gerenciamento de infraestrutura que a equipe deseja assumir e também experiência da equipe. No artigo [Workloads robustos sem Kubernetes](https://blog.rafael.bhz.br/posts/robust-workloads-without-kubernetes/), essa discussão aparece com mais contexto.
+A escolha depende do tipo de workload, da necessidade de escalabilidade e do nível de gerenciamento de infraestrutura que a equipe deseja assumir e também experiência da equipe,eu falo um pouco mais disso no artigo [Workloads robustos sem Kubernetes](https://blog.rafael.bhz.br/posts/robust-workloads-without-kubernetes/) essa discussão aparece com mais contexto.
 
 Para começar, guarde a ideia: o ECS ajuda a executar, manter e atualizar aplicações em containers. Nos próximos posts, vamos conhecer suas peças separadamente e entender como configurá-las.
 
